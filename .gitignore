@@ -1,0 +1,13 @@
+# Machine-specific shortcuts and runtime output
+*.lnk
+*.log
+
+# Windows metadata
+Thumbs.db
+Desktop.ini
+
+# Editor settings
+.vscode/
+
+# Local test output
+.local-test/
