@@ -188,7 +188,7 @@ if ($done.ChatGPT) {
         if ($chatGPTWindow) {
             $handle = [IntPtr]$chatGPTWindow.MainWindowHandle
             [void][NativeWindow]::ShowWindowAsync($handle, $SW_HIDE)
-            Start-Sleep -Milliseconds 250
+            Start-Sleep -Milliseconds 25
 
             if ([NativeWindow]::IsWindow($handle)) {
                 [void][NativeWindow]::PostMessage(
@@ -204,7 +204,7 @@ if ($done.ChatGPT) {
             break
         }
 
-        Start-Sleep -Milliseconds 100
+        Start-Sleep -Milliseconds 10
     }
 
     if (-not $closedDelayedWindow) {
