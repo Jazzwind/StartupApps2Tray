@@ -9,7 +9,8 @@
 2. 窗口句柄出现后立即隐藏窗口，减少登录时的闪烁。
 3. Outlook 收到“最小化”命令，使用其“最小化时隐藏”功能进入托盘。
 4. ChatGPT 收到与点击关闭按钮相同的消息，并留在托盘区。
-5. 脚本退出；最长等待时间默认为 60 秒。
+5. 第一次关闭 ChatGPT 后继续观察窗口恢复；连续 15 秒没有新窗口才退出。
+6. 启动窗口等待上限默认为 60 秒，ChatGPT 稳定观察另有 45 秒硬上限。
 
 脚本不依赖用户名、仓库绝对路径或应用的版本安装目录。
 
@@ -56,6 +57,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\StartupAppsToTray.ps1
 ```
 
 该日志每次运行都会覆盖，不会持续增长。
+
+如果 ChatGPT 在较慢的电脑上超过 15 秒才恢复窗口，可以增加稳定观察时间：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+    -File ".\StartupAppsToTray.ps1" -ChatGPTQuietSeconds 25
+```
 
 ## 卸载
 
