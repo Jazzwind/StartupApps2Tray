@@ -3,8 +3,8 @@ param(
     [ValidateRange(10, 300)]
     [int]$TimeoutSeconds = 60,
 
-    [ValidateRange(5, 60)]
-    [int]$ChatGPTQuietSeconds = 15
+    [ValidateRange(5, 120)]
+    [int]$ChatGPTRetryWindowSeconds = 30
 )
 
 Add-Type @"
@@ -172,19 +172,14 @@ foreach ($app in $apps) {
 }
 
 if ($done.ChatGPT) {
-    $quietDeadline = (Get-Date).AddSeconds($ChatGPTQuietSeconds)
-    $stabilizationDeadline = (Get-Date).AddSeconds(
-        [Math]::Max(30, $ChatGPTQuietSeconds * 3)
-    )
+    $retryDeadline = (Get-Date).AddSeconds($ChatGPTRetryWindowSeconds)
+    $closedDelayedWindow = $false
     Write-RunLog (
         "Monitoring ChatGPT for delayed window restoration " +
-        "($ChatGPTQuietSeconds quiet seconds required)."
+        "for up to $ChatGPTRetryWindowSeconds seconds."
     )
 
-    while (
-        (Get-Date) -lt $quietDeadline -and
-        (Get-Date) -lt $stabilizationDeadline
-    ) {
+    while ((Get-Date) -lt $retryDeadline) {
         $chatGPTWindow = Get-Process -Name "ChatGPT" `
             -ErrorAction SilentlyContinue |
             Where-Object { $_.MainWindowHandle -ne 0 } |
@@ -205,19 +200,18 @@ if ($done.ChatGPT) {
             }
 
             Write-RunLog "Closed a delayed ChatGPT window restoration."
-            $quietDeadline = (Get-Date).AddSeconds(
-                $ChatGPTQuietSeconds
-            )
+            $closedDelayedWindow = $true
+            break
         }
 
         Start-Sleep -Milliseconds 100
     }
 
-    if ((Get-Date) -ge $stabilizationDeadline) {
-        Write-RunLog "ChatGPT stabilization reached its safety limit."
-    }
-    else {
-        Write-RunLog "ChatGPT tray state remained stable."
+    if (-not $closedDelayedWindow) {
+        Write-RunLog (
+            "No delayed ChatGPT window appeared within " +
+            "$ChatGPTRetryWindowSeconds seconds."
+        )
     }
 }
 
