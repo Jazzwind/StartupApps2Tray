@@ -13,6 +13,9 @@ public static class NativeWindow {
     public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
 
     [DllImport("user32.dll")]
+    public static extern bool IsWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
     public static extern bool PostMessage(
         IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam
     );
@@ -94,6 +97,47 @@ while ((Get-Date) -lt $deadline) {
             continue
         }
 
+        $state = $windowState[$processName]
+
+        if ($null -ne $state) {
+            if (((Get-Date) - $state.SeenAt).TotalSeconds -lt 1) {
+                continue
+            }
+
+            $handle = [IntPtr]$state.Handle
+
+            if (-not [NativeWindow]::IsWindow($handle)) {
+                $windowState.Remove($processName)
+                continue
+            }
+
+            if ($app.TrayAction -eq "Minimize") {
+                [void][NativeWindow]::ShowWindowAsync(
+                    $handle,
+                    $SW_SHOWNOACTIVATE
+                )
+                Start-Sleep -Milliseconds 25
+                [void][NativeWindow]::PostMessage(
+                    $handle,
+                    $WM_SYSCOMMAND,
+                    [IntPtr]$SC_MINIMIZE,
+                    [IntPtr]::Zero
+                )
+            }
+            else {
+                [void][NativeWindow]::PostMessage(
+                    $handle,
+                    $WM_CLOSE,
+                    [IntPtr]::Zero,
+                    [IntPtr]::Zero
+                )
+            }
+
+            $done[$processName] = $true
+            Write-RunLog "Moved to tray: $($app.Name)."
+            continue
+        }
+
         $process = Get-Process -Name $processName `
             -ErrorAction SilentlyContinue |
             Where-Object { $_.MainWindowHandle -ne 0 } |
@@ -104,45 +148,11 @@ while ((Get-Date) -lt $deadline) {
         }
 
         $handle = [IntPtr]$process.MainWindowHandle
-        $state = $windowState[$processName]
-
-        if ($null -eq $state -or $state.Handle -ne $handle) {
-            [void][NativeWindow]::ShowWindowAsync($handle, $SW_HIDE)
-            $windowState[$processName] = @{
-                Handle = $handle
-                SeenAt = Get-Date
-            }
-            continue
+        [void][NativeWindow]::ShowWindowAsync($handle, $SW_HIDE)
+        $windowState[$processName] = @{
+            Handle = $handle
+            SeenAt = Get-Date
         }
-
-        if (((Get-Date) - $state.SeenAt).TotalSeconds -lt 1) {
-            continue
-        }
-
-        if ($app.TrayAction -eq "Minimize") {
-            [void][NativeWindow]::ShowWindowAsync(
-                $handle,
-                $SW_SHOWNOACTIVATE
-            )
-            Start-Sleep -Milliseconds 25
-            [void][NativeWindow]::PostMessage(
-                $handle,
-                $WM_SYSCOMMAND,
-                [IntPtr]$SC_MINIMIZE,
-                [IntPtr]::Zero
-            )
-        }
-        else {
-            [void][NativeWindow]::PostMessage(
-                $handle,
-                $WM_CLOSE,
-                [IntPtr]::Zero,
-                [IntPtr]::Zero
-            )
-        }
-
-        $done[$processName] = $true
-        Write-RunLog "Moved to tray: $($app.Name)."
     }
 
     if (@($done.Values | Where-Object { -not $_ }).Count -eq 0) {
