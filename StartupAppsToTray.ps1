@@ -119,7 +119,7 @@ while ((Get-Date) -lt $deadline) {
                     $handle,
                     $SW_SHOWNOACTIVATE
                 )
-                Start-Sleep -Milliseconds 25
+                Start-Sleep -Milliseconds 10
                 [void][NativeWindow]::PostMessage(
                     $handle,
                     $WM_SYSCOMMAND,
@@ -162,7 +162,7 @@ while ((Get-Date) -lt $deadline) {
         break
     }
 
-    Start-Sleep -Milliseconds 25
+    Start-Sleep -Milliseconds 10
 }
 
 foreach ($app in $apps) {
@@ -188,7 +188,7 @@ if ($done.ChatGPT) {
         if ($chatGPTWindow) {
             $handle = [IntPtr]$chatGPTWindow.MainWindowHandle
             [void][NativeWindow]::ShowWindowAsync($handle, $SW_HIDE)
-            Start-Sleep -Milliseconds 25
+            Start-Sleep -Milliseconds 10
 
             if ([NativeWindow]::IsWindow($handle)) {
                 [void][NativeWindow]::PostMessage(
